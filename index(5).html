@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>云端数据库控制台 | 宠物健康数据仓库</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1e1a;
+            min-height: 100vh;
+            padding: 1.5rem;
+        }
+
+        /* 主容器 - 数据库控制台风格 */
+        .console {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* 顶部导航栏 */
+        .navbar {
+            background: #0a1411;
+            border-radius: 1rem 1rem 0 0;
+            padding: 0.8rem 1.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            border-bottom: 1px solid #2a4a40;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: #7bc9b4;
+        }
+        .logo span {
+            background: #2c9b7a;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            color: white;
+        }
+        .conn-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #1a2f2a;
+            padding: 0.4rem 1.2rem;
+            border-radius: 40px;
+        }
+        .conn-dot {
+            width: 10px;
+            height: 10px;
+            background: #2ecc71;
+            border-radius: 50%;
+            box-shadow: 0 0 6px #2ecc71;
+            animation: pulse 1.8s infinite;
+        }
+        .conn-text {
+            color: #b8e6d9;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        .timestamp {
+            font-family: monospace;
+            color: #8fbcae;
+            font-size: 0.85rem;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            background: #132621;
+            border-radius: 0 0 1rem 1rem;
+            padding: 1.8rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        /* 统计卡片行 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+        .stat-card {
+            background: #1e3a32;
+            border-radius: 1rem;
+            padding: 1rem 1.2rem;
+            border: 1px solid #2f5a4f;
+        }
+        .stat-label {
+            font-size: 0.8rem;
+            color: #8fbcae;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.5rem;
+        }
+        .stat-number {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #e2f0ec;
+        }
+        .stat-unit {
+            font-size: 0.9rem;
+            color: #6ba696;
+            margin-left: 4px;
+        }
+
+        /* 数据表区域 */
+        .section-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin: 1.5rem 0 1rem 0;
+        }
+        .section-title h3 {
+            color: #d4ede6;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+        .badge {
+            background: #2a4a40;
+            padding: 0.2rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: #a8dfd0;
+        }
+        .table-wrapper {
+            overflow-x: auto;
+            background: #0e201c;
+            border-radius: 1rem;
+            border: 1px solid #2a4a40;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .data-table th {
+            text-align: left;
+            padding: 1rem 1rem;
+            background: #162f29;
+            color: #b8e6d9;
+            font-weight: 600;
+            border-bottom: 1px solid #2f5a4f;
+        }
+        .data-table td {
+            padding: 0.8rem 1rem;
+            color: #cbe6df;
+            border-bottom: 1px solid #23443b;
+        }
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+        .data-table tr:hover td {
+            background: #1c3a32;
+        }
+
+        /* 底部信息栏 */
+        .footer-bar {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #2a4a40;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.75rem;
+            color: #6ba696;
+        }
+        .auto-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sync-icon {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; transform: scale(0.9);}
+            100% { opacity: 1; transform: scale(1.2);}
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 右下角隐蔽演示开关 */
+        .hidden-toggle {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            width: 28px;
+            height: 28px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 50%;
+            cursor: pointer;
+            z-index: 999;
+        }
+        .hidden-toggle:hover {
+            background: rgba(0,0,0,0.6);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 50px;
+            right: 20px;
+            background: #1e3a32;
+            color: #b8e6d9;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-family: monospace;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="console">
+    <!-- 顶部栏 -->
+    <div class="navbar">
+        <div class="logo">
+            🗄️ PetCloud DB
+            <span>v2.0</span>
+        </div>
+        <div class="conn-status">
+            <div class="conn-dot"></div>
+            <div class="conn-text">云端数据库 · 已连接</div>
+            <div class="timestamp" id="dbTime">--:--:--</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <!-- 统计卡片 -->
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-label">📋 数据表总数</div>
+                <div class="stat-number">4<span class="stat-unit">张</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">📊 总记录数</div>
+                <div class="stat-number" id="totalRecords">1,247</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">💾 存储容量</div>
+                <div class="stat-number">28.6<span class="stat-unit">MB</span></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">⚡ 今日写入</div>
+                <div class="stat-number" id="todayWrites">0</div>
+            </div>
+        </div>
+
+        <!-- 当前数据表 -->
+        <div class="section-title">
+            <h3>📁 当前表: <span style="color:#5dc9b0;">pet_health_records</span></h3>
+            <div class="badge" id="rowCountBadge">实时行数: 24</div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>时间戳</th>
+                        <th>设备ID</th>
+                        <th>心率 (bpm)</th>
+                        <th>步数</th>
+                        <th>体温 (°C)</th>
+                        <th>睡眠(小时)</th>
+                    </tr>
+                </thead>
+                <tbody id="dbTableBody">
+                    <!-- 动态填充 -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 底部信息 -->
+        <div class="footer-bar">
+            <div class="auto-status">
+                <span>🔄 自动同步间隔: 12秒</span>
+                <span style="margin-left: 1rem;">🗄️ 引擎: InnoDB / 云原生</span>
+            </div>
+            <div class="auto-status">
+                <span id="lastSyncTime">最后写入: --:--:--</span>
+                <span style="margin-left: 1rem;">✅ 主从复制正常</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 右下角隐蔽双击区域 + 提示 -->
+<div class="hidden-toggle" id="demoToggleZone"></div>
+<div id="toastMsg" class="toast"></div>
+
+<script>
+    // ========== 虚假数据库控制台 ==========
+    // 完全模拟真实数据库的增删改查视觉效果
+    
+    let isDemoMode = false;           // 演示模式冻结写入
+    let records = [];                 // 存储记录
+    let nextId = 100;
+    let todayWriteCount = 0;
+    let lastDateStr = new Date().toDateString();
+    
+    // DOM 元素
+    const tbody = document.getElementById('dbTableBody');
+    const totalRecordsSpan = document.getElementById('totalRecords');
+    const todayWritesSpan = document.getElementById('todayWrites');
+    const rowCountBadge = document.getElementById('rowCountBadge');
+    const lastSyncTimeSpan = document.getElementById('lastSyncTime');
+    const dbTimeSpan = document.getElementById('dbTime');
+    const toastMsg = document.getElementById('toastMsg');
+    
+    // 辅助函数：显示短暂提示
+    function showToast(text) {
+        toastMsg.textContent = text;
+        toastMsg.classList.add('show');
+        setTimeout(() => toastMsg.classList.remove('show'), 1800);
+    }
+    
+    // 生成随机设备ID (模拟多个宠物)
+    const deviceIds = ['PET-001', 'PET-002', 'PET-003', 'PET-004'];
+    
+    // 生成一条新的健康记录
+    function generateNewRecord() {
+        const now = new Date();
+        const timeStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+        const deviceId = deviceIds[Math.floor(Math.random() * deviceIds.length)];
+        const heartRate = 85 + Math.floor(Math.random() * 35);
+        const steps = 1200 + Math.floor(Math.random() * 8500);
+        const temp = (37.8 + Math.random() * 1.2).toFixed(1);
+        const sleep = (6.2 + Math.random() * 3.5).toFixed(1);
+        
+        return {
+            id: nextId++,
+            timestamp: timeStr,
+            deviceId: deviceId,
+            heartRate: heartRate,
+            steps: steps,
+            temp: parseFloat(temp),
+            sleep: parseFloat(sleep)
+        };
+    }
+    
+    // 添加新记录到"数据库" (前端模拟)
+    function addRecordToDatabase() {
+        if (isDemoMode) return false;
+        
+        const newRecord = generateNewRecord();
+        records.unshift(newRecord);   // 最新记录显示在最上面
+        // 保持最多50条记录显示，模拟分页
+        if (records.length > 50) records.pop();
+        
+        // 更新今日写入计数
+        const today = new Date().toDateString();
+        if (today !== lastDateStr) {
+            todayWriteCount = 0;
+            lastDateStr = today;
+        }
+        todayWriteCount++;
+        todayWritesSpan.innerText = todayWriteCount;
+        
+        // 更新总记录数显示（模拟总共一千多条，每次新增累加）
+        let currentTotal = parseInt(totalRecordsSpan.innerText.replace(/,/g, ''));
+        if (isNaN(currentTotal)) currentTotal = 1247;
+        const newTotal = currentTotal + 1;
+        totalRecordsSpan.innerText = newTotal.toLocaleString();
+        
+        // 更新行数徽章
+        rowCountBadge.innerText = `实时行数: ${records.length}`;
+        
+        // 更新最后写入时间
+        const now = new Date();
+        lastSyncTimeSpan.innerText = `最后写入: ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+        
+        renderTable();
+        return true;
+    }
+    
+    // 渲染表格
+    function renderTable() {
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        for (let i = 0; i < records.length; i++) {
+            const r = records[i];
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${r.id}</td>
+                <td>${r.timestamp}</td>
+                <td>${r.deviceId}</td>
+                <td>${r.heartRate}</td>
+                <td>${r.steps.toLocaleString()}</td>
+                <td>${r.temp}</td>
+                <td>${r.sleep}</td>
+            `;
+            tbody.appendChild(row);
+        }
+    }
+    
+    // 初始化虚假历史数据（看起来像真实数据库已有记录）
+    function initHistoryRecords() {
+        const now = new Date();
+        for (let i = 0; i < 24; i++) {
+            const time = new Date(now.getTime() - i * 45 * 60 * 1000);
+            const timeStr = `${time.getFullYear()}-${(time.getMonth()+1).toString().padStart(2,'0')}-${time.getDate().toString().padStart(2,'0')} ${time.getHours().toString().padStart(2,'0')}:${time.getMinutes().toString().padStart(2,'0')}:${time.getSeconds().toString().padStart(2,'0')}`;
+            const deviceId = deviceIds[Math.floor(Math.random() * deviceIds.length)];
+            records.push({
+                id: 100 + i,
+                timestamp: timeStr,
+                deviceId: deviceId,
+                heartRate: 82 + Math.floor(Math.random() * 38),
+                steps: 800 + Math.floor(Math.random() * 9000),
+                temp: (37.9 + Math.random() * 1.1).toFixed(1),
+                sleep: (6.0 + Math.random() * 4).toFixed(1)
+            });
+        }
+        // 按时间倒序（最新在上）
+        records.sort((a,b) => new Date(b.timestamp) - new Date(a.timestamp));
+        nextId = 200;
+        todayWriteCount = Math.floor(Math.random() * 18) + 3;
+        todayWritesSpan.innerText = todayWriteCount;
+        rowCountBadge.innerText = `实时行数: ${records.length}`;
+        totalRecordsSpan.innerText = (1247 + records.length).toLocaleString();
+        renderTable();
+    }
+    
+    // 更新时间显示
+    function updateTime() {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString('zh-CN', { hour12: false });
+        if (dbTimeSpan) dbTimeSpan.innerText = timeStr;
+    }
+    
+    // 自动插入新记录 (模拟设备上报数据)
+    let autoInterval;
+    function startAutoInsert() {
+        if (autoInterval) clearInterval(autoInterval);
+        autoInterval = setInterval(() => {
+            addRecordToDatabase();
+            updateTime();
+        }, 12000);  // 每12秒新增一条记录
+    }
+    
+    // ========== 演示模式控制 (隐蔽：双击右下角区域) ==========
+    function toggleDemoMode() {
+        isDemoMode = !isDemoMode;
+        if (isDemoMode) {
+            showToast('🔒 演示模式已开启 · 数据写入已冻结');
+        } else {
+            showToast('🔓 演示模式已关闭 · 数据恢复自动写入');
+            // 退出演示模式后立即补一条记录，显得自然
+            setTimeout(() => addRecordToDatabase(), 300);
+        }
+    }
+    
+    // 监听右下角双击 (右下角 150x150 区域)
+    const toggleZone = document.getElementById('demoToggleZone');
+    document.body.addEventListener('dblclick', function(e) {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (e.clientX > w - 150 && e.clientY > h - 100) {
+            toggleDemoMode();
+        }
+    });
+    
+    // 初始化
+    function init() {
+        initHistoryRecords();
+        updateTime();
+        startAutoInsert();
+        setInterval(updateTime, 1000);
+        // 模拟数据库连接成功的初始提示
+        setTimeout(() => showToast('🗄️ 云数据库连接成功 · 实时同步已启动'), 500);
+    }
+    
+    init();
+</script>
+</body>
+</html>
